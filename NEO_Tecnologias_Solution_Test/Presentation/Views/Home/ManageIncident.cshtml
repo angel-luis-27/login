@@ -1,0 +1,274 @@
+﻿@{
+	ViewBag.Title = "Gestión de incidencias";
+}
+
+<h2>@ViewBag.Title.</h2>
+
+<div class="container" style="margin-top: 3%;">
+	<div class="row">
+		<div class="col-md-4">
+			<div class="form-group">
+				<label for="inputTextTitle">Título</label>
+				<input type="text" class="form-control" id="inputTextTitle" placeholder="Título de la incidencia">
+			</div>
+			<div class="form-group">
+				<label for="inputTextAreaDescription">Descripción de la incidencia</label>
+				<textarea class="form-control" id="inputTextAreaDescription" rows="3"></textarea>
+			</div>
+			<div class="form-group">
+				<label for="inputSelectState">Seleccione estado</label>
+				<select class="form-control" id="inputSelectState"></select>
+			</div>
+			<div class="form-group">
+				<label for="inputSelectPriority">Seleccione prioridad</label>
+				<select class="form-control" id="inputSelectPriority"></select>
+			</div>
+			<div class="form-group">
+				<label for="inputSelectUser">Usuario que reporta</label>
+				<select class="form-control" id="inputSelectUser"></select>
+			</div>
+			<div class="form-group">
+				<label for="inputSelectTechnical">Técnico asignado</label>
+				<select class="form-control" id="inputSelectTechnical"></select>
+			</div>
+			<button type="submit" id="SaveIncident" class="btn btn-primary">Guardar incidencia</button>
+		</div>
+		<div class="col-md-8">
+			<table class="table table-hover">
+				<thead>
+					<tr>
+						<th scope="col">Titulo</th>
+						<th scope="col">Descripción</th>
+						<th scope="col">Estado</th>
+						<th scope="col">Usuario reporta</th>
+						<th scope="col">Técnico asignado</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+</div>
+
+@section Scripts
+{
+	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+	<script>
+       $(document).ready(function() {
+           LoadStates();
+           LoadPriorities();
+           LoadUsers();
+		   LoadTechnicals();
+		   LoadTable();
+       });
+
+		$("#SaveIncident").click(function () {
+			let title = $("#inputTextTitle").val();
+			let description = $("#inputTextAreaDescription").val();
+			let selectedTechnical = $("#inputSelectTechnical").val();
+			let selectedUser = $("#inputSelectUser").val();
+			let selectedPriority = $("#inputSelectPriority").val();
+            let selectedState = $("#inputSelectState").val();
+
+			let isValid = title.trim().length > 0 &&
+				description.trim().length > 0 &&
+				selectedTechnical.trim().length > 0 &&
+				selectedUser.trim().length > 0 &&
+				selectedPriority.trim().length > 0 &&
+				selectedState.trim().length > 0;
+
+            if (isValid) {
+				var data = JSON.stringify({
+					incident: {
+						title: title,
+						description: description,
+						idStateIncidentTechnical: selectedState,
+						idPriority: selectedPriority,
+						idUser: selectedUser,
+						idTechnical: selectedTechnical
+					}
+                });
+				CreateIncident(data);
+            } else {
+                alert("Debe diligenciar todos los campos");
+            }
+        });
+
+		function CreateIncident(data) {
+			$.ajax({
+				url: '@Url.Action("CreateIncident", "Incident")',
+				method: "POST",
+				data: data,
+				contentType: "application/json",
+				dataType: "json",
+				success: function (result) {
+					if (result.Succeeded)
+						ClearAndLoadTable();
+					else
+						alert("No se pudo registrar la información");
+				},
+				error: function (xhr, status, error) {
+					console.error("Error:", xhr.responseText);
+					alert("Error en el servidor.");
+				}
+			});
+		}
+
+		function ClearAndLoadTable() {
+			ClearComponents();
+			LoadTable();
+		}
+
+		function ClearComponents() {
+			$("#inputTextTitle").val("");
+			$("#inputTextAreaDescription").val("");
+			$("#inputSelectState").prop("selectedIndex", 0);
+			$("#inputSelectPriority").prop("selectedIndex", 0);
+			$("#inputSelectUser").prop("selectedIndex", 0);
+			$("#inputSelectTechnical").prop("selectedIndex", 0);
+		}
+
+		function LoadStates() {
+            $.ajax({
+                url: '@Url.Action("GetAllStatesIncidentsTechnicals", "StateIncidentTechnical")',
+                method: 'GET',
+                dataType: 'json',
+                success: function (response) {
+                    var $select = $('#inputSelectState');
+                    $select.empty();
+
+                    $select.append($('<option>', {
+                        value: '',
+                        text: 'Seleccione un estado'
+                    }));
+
+			           $.each(response.StatesIncidentsTechnicals, function(index, item) {
+                        $select.append($('<option>', {
+                            value: item.Id,
+                            text: item.Name
+                        }));
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error cargando estados:", error);
+                    alert("No se pudieron cargar los estados");
+                }
+            });
+        }
+
+        function LoadPriorities() {
+            $.ajax({
+                url: '@Url.Action("GetAllPriorities", "Priority")',
+                method: 'GET',
+                dataType: 'json',
+		           success: function (response) {
+                    var $select = $('#inputSelectPriority');
+                    $select.empty();
+
+                    $select.append($('<option>', {
+                        value: '',
+                        text: 'Seleccione una prioridad'
+                    }));
+
+			           $.each(response.Priorities, function(index, item) {
+                        $select.append($('<option>', {
+                            value: item.Id,
+                            text: item.Name
+                        }));
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error cargando prioridades:", error);
+                    alert("No se pudieron cargar las prioridades");
+                }
+            });
+        }
+
+        function LoadUsers() {
+            $.ajax({
+                url: '@Url.Action("GetAllUsers", "User")',
+                method: 'GET',
+                dataType: 'json',
+		           success: function (response) {
+                    var $select = $('#inputSelectUser');
+                    $select.empty();
+
+                    $select.append($('<option>', {
+                        value: '',
+                        text: 'Seleccione un usuario'
+                    }));
+
+			           $.each(response.Users, function(index, item) {
+                        $select.append($('<option>', {
+                            value: item.Id,
+					           text: item.Names + " " + item.LastNames
+                        }));
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error cargando usuarios:", error);
+                    alert("No se pudieron cargar los usuarios");
+                }
+            });
+        }
+
+        function LoadTechnicals() {
+            $.ajax({
+                url: '@Url.Action("GetAllTechnicals", "Technical")',
+                method: 'GET',
+                dataType: 'json',
+		           success: function (response) {
+                    var $select = $('#inputSelectTechnical');
+                    $select.empty();
+
+                    $select.append($('<option>', {
+                        value: '',
+                        text: 'Seleccione un técnico'
+                    }));
+
+			           $.each(response.Technicals, function(index, item) {
+                        $select.append($('<option>', {
+                            value: item.Id,
+					           text: item.Names + " " + item.LastNames
+                        }));
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error cargando técnicos:", error);
+                    alert("No se pudieron cargar los técnicos");
+                }
+            });
+        }
+
+        function LoadTable() {
+            $.ajax({
+                url: '@Url.Action("GetAllIncidents", "Incident")',
+                method: "GET",
+                contentType: "application/json",
+                dataType: "json",
+                success: function (result) {
+                    if (result.Succeeded) {
+                        var $tbody = $("table tbody");
+                        $tbody.empty();
+
+                        $.each(result.Incidents, function(index, incident) {
+                            var row = "<tr>" +
+                                "<td>" + incident.Title + "</td>" +
+                                "<td>" + incident.Description + "</td>" +
+                                "<td>" + incident.StateIncidentTechnical + "</td>" +
+						           "<td>" + incident.Priority + "</td>" +
+						           "<td>" + incident.UserNamesAndLastNames + "</td>" +
+						           "<td>" + incident.TechnicalNamesAndLastNames + "</td>" +
+                                "</tr>";
+                            $tbody.append(row);
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", xhr.responseText);
+                    alert("Error en el servidor al cargar las incidencias.");
+                }
+            });
+        }
+	</script>
+}

@@ -1,0 +1,23 @@
+﻿using DataAcces.Entities;
+using DataAcces.Persistence.Contracts;
+using DataAccess.Contracts;
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Threading.Tasks;
+
+namespace DataAccess.Repositories
+{
+    public class TechnicalRepository : ITechnicalRepository
+    {
+        protected INEOTecnologiasDbContext _dbContext;
+        protected readonly DbSet<Technical> _dbSet;
+
+        public TechnicalRepository(INEOTecnologiasDbContext dbContext)
+            => (_dbContext, _dbSet)
+                =
+               (dbContext, dbContext.Set<Technical>());
+
+        public async Task<IEnumerable<Technical>> FindAllAsync()
+            => await _dbSet.ToListAsync();
+    }
+}
